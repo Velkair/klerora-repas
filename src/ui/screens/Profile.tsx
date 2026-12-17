@@ -1,7 +1,7 @@
 // Profil : foyer et synchronisation, personnes, alimentation, budget, équipement, notifications, données.
 import { useEffect, useMemo, useState } from 'react';
 import qrcode from 'qrcode-generator';
-import { clearInviteCode, takeInviteCode } from '../nav';
+import { clearInviteCode, startQuestionnaire, takeInviteCode } from '../nav';
 import { exportJSON, getData, importJSON, put, remove, uid, updateSettings, useData, wipeLocal } from '../../data/store';
 import { NUTRITION_SOURCE, PRICE_SOURCE } from '../../data/ingredients';
 import {
@@ -31,6 +31,15 @@ export function Profile() {
 
       <Household />
 
+      {d.persons.length === 0 && (
+        <div className="card pad stack" style={{ marginTop: 18, boxShadow: 'var(--shadow), inset 0 0 0 1px rgba(176,144,90,0.35)' }}>
+          <div className="eyebrow" style={{ marginBottom: 0 }}>Profil incomplet</div>
+          <div className="rname">Présentez-vous en 2 minutes</div>
+          <div className="small muted">Âge, taille, poids, objectif, allergies, goûts et budget : l’app adapte les repas et les quantités à chacun.</div>
+          <button className="btn block" onClick={() => startQuestionnaire()}>Remplir le questionnaire</button>
+        </div>
+      )}
+
       <div className="section-title"><span>Personnes du foyer</span><button className="link" onClick={() => { setPerson(null); setSheet('person'); }}>+ Ajouter</button></div>
       <div className="card list">
         {d.persons.map((p) => {
@@ -57,6 +66,8 @@ export function Profile() {
         <Item icon="💶" title="Budget et enseigne" sub={`${s.budgetMin} – ${s.budgetMax} € / semaine · ${s.enseigne}`} onClick={() => setSheet('budget')} />
         <Item icon="🍳" title="Équipement de cuisine" sub={s.equipment.map((e) => EQUIPMENTS.find((x) => x.id === e)?.label).join(', ')} onClick={() => setSheet('equip')} />
       </div>
+
+      <button className="btn secondary block" style={{ marginTop: 12 }} onClick={() => startQuestionnaire()}><Icon name="repeat" size={18} />Refaire le questionnaire</button>
 
       <div className="section-title">Application</div>
       <div className="card list">

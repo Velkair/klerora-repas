@@ -7,7 +7,7 @@ import { Icon } from './ui/components/Icon';
 import { AssistantSheet } from './ui/components/Assistant';
 import { EditorSheet, LeftoverHost, PickerSheet, RecipeSheet } from './ui/components/recipe';
 import { Toasts } from './ui/components/ui';
-import { go, openAssistant, useRoute, type Route } from './ui/nav';
+import { go, openAssistant, useReconfigure, useRoute, type Route } from './ui/nav';
 import { Budget } from './ui/screens/Budget';
 import { Home } from './ui/screens/Home';
 import { More } from './ui/screens/More';
@@ -56,11 +56,12 @@ function useNotifSync() {
 export default function App() {
   const d = useData();
   const route = useRoute();
+  const reconfigure = useReconfigure();
   useTheme(d.settings.theme);
   useNotifSync();
 
   if (!d.ready) return <div className="loader"><div className="ring" /></div>;
-  if (!d.settings.onboarded) return (<><Onboarding /><Toasts /><div className="status-scrim" /></>);
+  if (!d.settings.onboarded || reconfigure) return (<><Onboarding edit={d.settings.onboarded && reconfigure} /><Toasts /><div className="status-scrim" /></>);
 
   return (
     <div className="app">

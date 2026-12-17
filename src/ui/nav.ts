@@ -76,3 +76,17 @@ export const openRecipe = (id: string, date?: string, slot?: Slot) => open({ rec
 export const openPicker = (date: string, slot: Slot) => open({ picker: { date, slot } });
 export const openAssistant = (prompt?: string) => open({ assistant: { prompt } });
 export const openEditor = (id?: string, fromId?: string) => open({ editor: { id, fromId } });
+
+// Questionnaire relancé depuis les réglages (modification du profil)
+let reconfigure = false;
+export function startQuestionnaire() {
+  reconfigure = true;
+  window.scrollTo(0, 0);
+  emit();
+}
+export function endQuestionnaire() {
+  reconfigure = false;
+  location.hash = 'accueil';
+  emit();
+}
+export const useReconfigure = () => useSyncExternalStore(sub, () => reconfigure);

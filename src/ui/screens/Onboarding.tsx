@@ -1,30 +1,30 @@
 // Questionnaire de première utilisation (ou rejoindre directement le foyer de son conjoint).
 import { useState } from 'react';
-import { getData, putMany, updateSettings, useData } from '../../data/store';
+import { getData, putMany, removeMany, updateSettings, useData } from '../../data/store';
 import type { Person } from '../../data/types';
 import * as A from '../../services/actions';
 import { monday, today } from '../../services/dates';
 import { useSync } from '../components/SyncBadge';
-import { takeInviteCode } from '../nav';
+import { endQuestionnaire, takeInviteCode } from '../nav';
 import { BudgetEditor, DietEditor, EquipEditor, HouseholdSheet, PersonForm, TastesEditor, newPerson } from './Profile';
 
 const STEPS = ['Bienvenue', 'Foyer', 'Personnes', 'Alimentation', 'Goûts', 'Budget', 'Cuisine', 'Partage', 'C’est parti'];
 
-export function Onboarding() {
+export function Onboarding({ edit = false }: { edit?: boolean }) {
   const d = useData();
   const s = useSync();
-  const [step, setStep] = useState(0);
-  const [count, setCount] = useState(2);
+  const [step, setStep] = useState(edit ? 1 : 0);
+  const [count, setCount] = useState(edit ? Math.max(1, d.settings.servings) : 2);
   const [persons, setPersons] = useState<Person[]>(() => (d.persons.length ? d.persons : [newPerson('Alexandre'), { ...newPerson(''), sex: 'femme', height: 165, weight: 60 }]));
   const [pi, setPi] = useState(0);
   const [invite] = useState(() => takeInviteCode());
   const [hh, setHh] = useState<null | 'create' | 'join'>(invite ? 'join' : null);
   const [busy, setBusy] = useState(false);
   const next = () => setStep((x) => Math.min(STEPS.length - 1, x + 1));
-  const back = () => setStep((x) => Math.max(0, x - 1));
+  const back = () => (edit && step <= 1 ? endQuestionnaire() : setStep((x) => Math.max(0, x - 1)));
 
   // Rejoint un foyer déjà configuré : on attend ses données
-  if (s.household && step === 0 && !d.settings.onboarded) {
+  if (!edit && s.household && step === 0 && !d.settings.onboarded) {
     return (
       <div className="onb">
         <img className="onb-icon" src="./icon-192.png" alt="" />
@@ -39,6 +39,13 @@ export function Onboarding() {
 
   const finish = async () => {
     setBusy(true);
+    if (edit) {
+      // Profil modifié : les repas à venir sont recalculés (repas verrouillés et libres conservés)
+      await A.planRange(today(), 365, 'regenerate');
+      setBusy(false);
+      endQuestionnaire();
+      return;
+    }
     await updateSettings({ onboarded: true, planVersion: 2, planStart: monday(today()), seed: Math.floor(Math.random() * 1e6) });
     await A.planYear();
     setBusy(false);
@@ -64,12 +71,13 @@ export function Onboarding() {
 
       {step === 1 && (
         <>
+          {edit && <div className="eyebrow">Modifier le profil</div>}
           <h1 className="title-xl">Votre foyer</h1>
-          <p className="muted">Pour combien de personnes cuisinez-vous ?</p>
+          <p className="muted">Pour combien de personnes cuisinez-vous ? Chaque personne renseigne ensuite son âge, sa taille, son poids et son objectif.</p>
           <div className="pick" style={{ margin: '12px 0' }}>{[1, 2, 3, 4, 5, 6].map((n) => <button key={n} className={count === n ? 'on' : ''} onClick={() => setCount(n)}>{n} personne{n > 1 ? 's' : ''}</button>)}</div>
           <p className="small muted">Toutes les quantités et la liste de courses s’adaptent. Modifiable à tout moment, même repas par repas.</p>
           <div className="onb-foot">
-            <button className="btn block" onClick={() => { const ps = [...persons]; while (ps.length < Math.min(count, 2)) ps.push(newPerson('')); setPersons(ps.slice(0, Math.max(1, Math.min(count, 2)))); setPi(0); next(); }}>Continuer</button>
+            <button className="btn block" onClick={() => { const ps = [...persons]; const want = Math.max(1, Math.min(count, 6)); while (ps.length < want) ps.push(newPerson('')); setPersons(ps.slice(0, want)); setPi(0); next(); }}>Continuer</button>
             <button className="btn ghost block" onClick={back}>Retour</button>
           </div>
         </>
@@ -120,7 +128,14 @@ export function Onboarding() {
           <p className="muted">Quel équipement avez-vous ?</p>
           <EquipEditor />
           <div className="onb-foot">
-            <button className="btn block" onClick={async () => { await putMany('persons', persons.filter((p) => p.name.trim())); await updateSettings({ servings: count }); next(); }}>Continuer</button>
+            <button className="btn block" onClick={async () => {
+              const keep = persons.filter((p) => p.name.trim());
+              await putMany('persons', keep);
+              const gone = getData().persons.filter((p) => !keep.some((k) => k.id === p.id)).map((p) => p.id);
+              if (gone.length) await removeMany('persons', gone);
+              await updateSettings({ servings: count });
+              next();
+            }}>Continuer</button>
             <button className="btn ghost block" onClick={back}>Retour</button>
           </div>
         </>
@@ -150,9 +165,9 @@ export function Onboarding() {
           <img className="onb-icon" src="./icon-192.png" alt="" />
           <div className="eyebrow">Dernière étape</div>
           <h1 className="title-xl">Tout est prêt.</h1>
-          <p className="muted">L’app va planifier les déjeuners et dîners des 365 prochains jours : variés, de saison, dans votre budget et sans vos allergènes. Vous pourrez remplacer, déplacer ou verrouiller n’importe quel repas.</p>
+          {edit ? <p className="muted">Vos repas à venir vont être recalculés selon votre nouveau profil. Les repas verrouillés 🔒 et les repas libres sont conservés.</p> : <p className="muted">L’app va planifier les déjeuners et dîners des 365 prochains jours : variés, de saison, dans votre budget et sans vos allergènes. Vous pourrez remplacer, déplacer ou verrouiller n’importe quel repas.</p>}
           <div className="onb-foot">
-            <button className="btn block" disabled={busy} onClick={finish}>{busy ? 'Planification de l’année…' : 'Planifier notre année'}</button>
+            <button className="btn block" disabled={busy} onClick={finish}>{busy ? 'Planification…' : edit ? 'Mettre à jour nos repas' : 'Planifier notre année'}</button>
             <button className="btn ghost block" onClick={back}>Retour</button>
           </div>
         </>

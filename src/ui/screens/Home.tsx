@@ -12,7 +12,7 @@ import { freshness } from '../../services/stock';
 import { Icon } from '../components/Icon';
 import { cuisineOf, MealCard, Thumb } from '../components/recipe';
 import { Progress, Ring, toast } from '../components/ui';
-import { go, openAssistant, openPicker, openRecipe } from '../nav';
+import { go, openAssistant, openPicker, openRecipe, startQuestionnaire } from '../nav';
 import { SyncBadge } from '../components/SyncBadge';
 
 export function Home() {
@@ -71,6 +71,14 @@ export function Home() {
         </div>
       ) : null}
 
+      {d.persons.length === 0 && (
+        <div className="card pad stack" style={{ marginBottom: 14, boxShadow: 'var(--shadow), inset 0 0 0 1px rgba(176,144,90,0.35)' }}>
+          <div className="eyebrow" style={{ marginBottom: 0 }}>Profil incomplet</div>
+          <div className="rname">Qui mange à la maison ?</div>
+          <div className="small muted">Renseignez l’âge, la taille, le poids et l’objectif de chacun, vos allergies et vos goûts : les repas et les quantités s’adaptent.</div>
+          <button className="btn block" onClick={() => startQuestionnaire()}>Remplir le questionnaire</button>
+        </div>
+      )}
       {planned < 14 && (
         <div className="card pad stack" style={{ marginBottom: 14 }}>
           <div style={{ fontWeight: 650 }}>Votre année de repas n’est pas encore planifiée</div>
