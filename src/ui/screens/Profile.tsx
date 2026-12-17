@@ -1,5 +1,7 @@
 // Profil : foyer et synchronisation, personnes, alimentation, budget, équipement, notifications, données.
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import qrcode from 'qrcode-generator';
+import { clearInviteCode, takeInviteCode } from '../nav';
 import { exportJSON, getData, importJSON, put, remove, uid, updateSettings, useData, wipeLocal } from '../../data/store';
 import { NUTRITION_SOURCE, PRICE_SOURCE } from '../../data/ingredients';
 import {
@@ -25,7 +27,7 @@ export function Profile() {
   const s = d.settings;
   return (
     <div className="screen">
-      <Top title="Profil" eyebrow={s.householdName} />
+      <Top title="Réglages" eyebrow={s.householdName} />
 
       <Household />
 
@@ -98,55 +100,90 @@ function Item({ icon, title, sub, onClick }: { icon: string; title: string; sub?
 
 // ---------- Foyer partagé ----------
 
+export function inviteLink(code: string) {
+  return `${location.origin}${location.pathname}#rejoindre=${code}`;
+}
+
+function QrCode({ text, size = 180 }: { text: string; size?: number }) {
+  const svg = useMemo(() => {
+    const q = qrcode(0, 'M');
+    q.addData(text);
+    q.make();
+    return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  }, [text]);
+  return <div className="qr" style={{ width: size, height: size }} dangerouslySetInnerHTML={{ __html: svg }} />;
+}
+
 export function Household() {
   const s = useSync();
   const d = useData();
   const [members, setMembers] = useState<sync.Member[]>([]);
-  const [mode, setMode] = useState<null | 'create' | 'join'>(null);
+  const [invite] = useState(() => (s.household ? null : takeInviteCode()));
+  const [mode, setMode] = useState<null | 'create' | 'join'>(invite ? 'join' : null);
   const [leave, setLeave] = useState(false);
+  const [qr, setQr] = useState(false);
   useEffect(() => { if (s.household) sync.members().then(setMembers).catch(() => undefined); }, [s.household?.id, s.lastSync]);
+  const share = async () => {
+    const code = s.household!.code;
+    const text = `Rejoins notre foyer sur Klerora - Repas : ouvre ce lien sur ton iPhone (Safari), puis ajoute l’app à l’écran d’accueil.\n${inviteLink(code)}\nCode du foyer : ${code}`;
+    try {
+      if (navigator.share) await navigator.share({ title: 'Klerora - Repas', text });
+      else { await navigator.clipboard?.writeText(text); toast('Invitation copiée'); }
+    } catch { /* partage annulé */ }
+  };
+  const statusText = !s.household ? '' : s.status === 'ok' ? `Synchronisé${s.lastSync ? ` à ${new Date(s.lastSync).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}` : s.status === 'offline' ? `Hors connexion · ${s.pending} modification${s.pending > 1 ? 's' : ''} en attente` : s.status === 'syncing' ? 'Synchronisation…' : s.error ?? '';
   return (
     <>
-      <div className="section-title" style={{ marginTop: 6 }}>Foyer partagé</div>
+      <div className="section-title" style={{ marginTop: 6 }}>Foyer et synchronisation</div>
       {s.household ? (
         <div className="card pad stack">
           <div className="row">
-            <div className="grow"><div style={{ fontWeight: 650 }}>{s.household.name}</div><div className="small muted">{s.status === 'ok' ? `Synchronisé${s.lastSync ? ` à ${new Date(s.lastSync).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}` : s.status === 'offline' ? `Hors connexion · ${s.pending} modification${s.pending > 1 ? 's' : ''} en attente` : s.status === 'syncing' ? 'Synchronisation…' : s.error ?? ''}</div></div>
-            <button className="icon-btn" aria-label="Synchroniser" onClick={() => sync.syncNow()}><Icon name="sync" /></button>
+            <span className="ico-round gold"><Icon name="people" size={20} /></span>
+            <div className="grow"><div className="rname">{s.household.name}</div><div className="small muted">{members.length ? members.map((m) => m.display_name || 'Sans nom').join(' · ') : 'Foyer partagé'}</div></div>
+            <button className="icon-btn" aria-label="Synchroniser maintenant" onClick={() => sync.syncNow()}><Icon name="sync" size={18} /></button>
           </div>
-          <div className="card" style={{ background: 'var(--surface-2)', padding: 14, textAlign: 'center' }}>
-            <div className="small muted">Code du foyer</div>
-            <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: '0.08em' }}>{s.household.code}</div>
-            <div className="small muted">Sur l’autre iPhone : ouvrir l’app → « Rejoindre un foyer » → saisir ce code.</div>
+          <div className="code-box">
+            <div className="eyebrow" style={{ marginBottom: 4 }}>Code de synchronisation</div>
+            <div className="code">{s.household.code}</div>
+            <div className="small muted">{statusText}</div>
           </div>
-          <div className="row" style={{ gap: 8 }}>
-            <button className="btn secondary grow" onClick={async () => { await navigator.clipboard?.writeText(s.household!.code); toast('Code copié'); }}><Icon name="copy" size={18} />Copier</button>
-            <button className="btn secondary grow" onClick={() => navigator.share?.({ title: 'Klerora - Repas', text: `Rejoins notre foyer sur Klerora - Repas avec le code ${s.household!.code} : ${location.origin}${location.pathname}` }).catch(() => undefined)}><Icon name="share" size={18} />Envoyer</button>
+          <div className="grid2">
+            <button className="btn secondary" onClick={async () => { await navigator.clipboard?.writeText(s.household!.code); toast('Code copié'); }}><Icon name="copy" size={18} />Copier</button>
+            <button className="btn secondary" onClick={() => setQr(true)}><Icon name="grid" size={18} />QR code</button>
           </div>
-          {members.length > 0 && <div className="small muted">Membres : {members.map((m) => m.display_name || 'Sans nom').join(', ')}</div>}
+          <button className="btn block" onClick={share}><Icon name="share" size={18} />Inviter mon conjoint</button>
           <PushControl />
           <button className="btn ghost block" style={{ color: 'var(--danger)' }} onClick={() => setLeave(true)}>Quitter le foyer sur ce téléphone</button>
         </div>
       ) : (
         <div className="card pad stack">
-          <div className="small muted">Partagez le même planning, la même liste de courses et le même budget avec votre conjoint·e, en direct sur vos deux iPhone.</div>
+          <div className="small muted">Partagez le même planning, la même liste de courses et le même budget avec votre conjoint·e, en direct sur vos deux iPhone. Sans compte ni mot de passe : un simple code suffit.</div>
           <div className="grid2">
             <button className="btn" onClick={() => setMode('create')}>Créer le foyer</button>
             <button className="btn secondary" onClick={() => setMode('join')}>Rejoindre</button>
           </div>
         </div>
       )}
-      {mode && <HouseholdSheet mode={mode} hasData={d.plan.size > 0} onClose={() => setMode(null)} />}
+      {mode && <HouseholdSheet mode={mode} initialCode={invite ?? undefined} hasData={d.plan.size > 0} onClose={() => setMode(null)} />}
+      {qr && s.household && (
+        <Sheet title="Inviter avec un QR code" onClose={() => setQr(false)}>
+          <div className="stack" style={{ justifyItems: 'center', textAlign: 'center' }}>
+            <div className="qr-frame"><QrCode text={inviteLink(s.household.code)} size={210} /></div>
+            <div className="code">{s.household.code}</div>
+            <p className="small muted" style={{ maxWidth: 320 }}>Sur l’autre iPhone, ouvre l’appareil photo et vise ce code : Safari ouvre Klerora - Repas avec le code déjà rempli. Ajoute ensuite l’app à l’écran d’accueil.</p>
+          </div>
+        </Sheet>
+      )}
       {leave && <Confirm title="Quitter le foyer ?" text="Les données restent sur ce téléphone mais ne seront plus partagées. Vous pourrez rejoindre à nouveau avec le code." confirmLabel="Quitter" onConfirm={async () => { await sync.leaveHousehold(); toast('Foyer quitté'); }} onClose={() => setLeave(false)} />}
     </>
   );
 }
 
-export function HouseholdSheet({ mode, hasData, onClose, onDone }: { mode: 'create' | 'join'; hasData: boolean; onClose: () => void; onDone?: () => void }) {
+export function HouseholdSheet({ mode, hasData, onClose, onDone, initialCode }: { mode: 'create' | 'join'; hasData: boolean; onClose: () => void; onDone?: () => void; initialCode?: string }) {
   const d = getData();
   const [name, setName] = useState(d.persons[0]?.name ?? '');
   const [hname, setHname] = useState(d.settings.householdName || 'Notre foyer');
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(initialCode ?? '');
   const [share, setShare] = useState(!hasData ? false : true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -160,6 +197,8 @@ export function HouseholdSheet({ mode, hasData, onClose, onDone }: { mode: 'crea
       } else {
         const c = code.trim().toUpperCase().replace(/^(?!FOYER-)/, 'FOYER-');
         await sync.joinHousehold(c, name, share);
+        clearInviteCode();
+        location.hash = 'accueil';
       }
       toast(mode === 'create' ? 'Foyer créé' : 'Foyer rejoint · synchronisation en cours');
       onClose();

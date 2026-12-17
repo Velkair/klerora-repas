@@ -16,6 +16,24 @@ let overlay: Overlay = {};
 const ls = new Set<() => void>();
 const emit = () => ls.forEach((l) => l());
 
+let inviteCode: string | null = null;
+function readInvite() {
+  const m = location.hash.match(/rejoindre=(FOYER-[A-Z0-9]{6})/i);
+  if (m) {
+    inviteCode = m[1].toUpperCase();
+    history.replaceState(null, '', `${location.pathname}#profil`);
+  }
+}
+readInvite();
+window.addEventListener('hashchange', readInvite);
+/** Code foyer reçu par lien d'invitation (conservé jusqu'à ce que le foyer soit rejoint). */
+export function takeInviteCode(): string | null {
+  return inviteCode;
+}
+export function clearInviteCode() {
+  inviteCode = null;
+}
+
 function readRoute(): Route {
   const h = location.hash.replace('#', '').split('?')[0] as Route;
   return ROUTES.includes(h) ? h : 'accueil';

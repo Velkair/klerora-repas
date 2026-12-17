@@ -10,7 +10,7 @@ Une création **Klerora** · gratuite · hébergée sur GitHub Pages.
 2. Bouton **Partager** → **Sur l’écran d’accueil** → **Ajouter**.
 3. Ouvrir l’app depuis l’icône (nécessaire pour les notifications).
 
-**Pour le conjoint** : même lien → « Rejoindre le foyer de mon conjoint » → saisir le code `FOYER-XXXXXX` affiché dans Profil. Tout le planning, les courses et le budget arrivent tout seuls.
+**Pour le conjoint** : dans Réglages → Foyer et synchronisation, touchez « Inviter mon conjoint » (lien qui pré-remplit le code) ou « QR code » (à scanner avec l’appareil photo). Le code `FOYER-XXXXXX` est aussi affiché en haut du menu Plus. Le planning, les courses et le budget arrivent tout seuls.
 
 ## Fonctionnalités
 
@@ -23,7 +23,7 @@ Une création **Klerora** · gratuite · hébergée sur GitHub Pages.
 | Stocks | Frigo / congélateur / placard, DLC et DDM, restes, idées anti-gaspillage, règles de sécurité |
 | Budget | Prévision, dépenses réelles, restant, alertes, alternatives moins chères, historique mensuel, prix réels par enseigne |
 | Sport et nutrition | Repères indicatifs, semaine d’entraînement, 9 catégories, filtres nutritionnels, import via Raccourcis |
-| Profil | Foyer partagé, personnes, régime, allergies, goûts, budget, équipement, notifications, sauvegarde |
+| Réglages | Code de synchronisation, invitation par lien et QR code, personnes, régime, allergies, goûts, budget, équipement, notifications, sauvegarde |
 
 **Assistant** (bouton ✨) : « Remplace le dîner de mercredi », « Fais-moi une semaine à 80 € », « Propose cinq repas riches en protéines », « Que puis-je cuisiner avec ce que j’ai ? », « Je n’aime pas ce plat », « Prépare ma liste de courses ». Il fonctionne hors connexion et ne propose jamais un ingrédient interdit par le profil.
 

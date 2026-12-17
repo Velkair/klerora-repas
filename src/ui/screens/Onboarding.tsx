@@ -5,6 +5,7 @@ import type { Person } from '../../data/types';
 import * as A from '../../services/actions';
 import { monday, today } from '../../services/dates';
 import { useSync } from '../components/SyncBadge';
+import { takeInviteCode } from '../nav';
 import { BudgetEditor, DietEditor, EquipEditor, HouseholdSheet, PersonForm, TastesEditor, newPerson } from './Profile';
 
 const STEPS = ['Bienvenue', 'Foyer', 'Personnes', 'Alimentation', 'Goûts', 'Budget', 'Cuisine', 'Partage', 'C’est parti'];
@@ -16,7 +17,8 @@ export function Onboarding() {
   const [count, setCount] = useState(2);
   const [persons, setPersons] = useState<Person[]>(() => (d.persons.length ? d.persons : [newPerson('Alexandre'), { ...newPerson(''), sex: 'femme', height: 165, weight: 60 }]));
   const [pi, setPi] = useState(0);
-  const [hh, setHh] = useState<null | 'create' | 'join'>(null);
+  const [invite] = useState(() => takeInviteCode());
+  const [hh, setHh] = useState<null | 'create' | 'join'>(invite ? 'join' : null);
   const [busy, setBusy] = useState(false);
   const next = () => setStep((x) => Math.min(STEPS.length - 1, x + 1));
   const back = () => setStep((x) => Math.max(0, x - 1));
@@ -155,7 +157,7 @@ export function Onboarding() {
         </>
       )}
 
-      {hh && <HouseholdSheet mode={hh} hasData={getData().plan.size > 0} onClose={() => setHh(null)} onDone={() => { if (hh === 'create') setStep(7); }} />}
+      {hh && <HouseholdSheet mode={hh} initialCode={invite ?? undefined} hasData={getData().plan.size > 0} onClose={() => setHh(null)} onDone={() => { if (hh === 'create') setStep(7); }} />}
     </div>
   );
   return step === 0 ? <div className="welcome-wrap">{content}</div> : content;

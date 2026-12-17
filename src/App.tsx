@@ -33,7 +33,7 @@ function useTheme(theme: 'auto' | 'clair' | 'sombre') {
     const apply = () => {
       const dark = theme === 'sombre' || (theme === 'auto' && mq.matches);
       document.documentElement.dataset.theme = dark ? 'sombre' : 'clair';
-      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', dark ? '#121815' : '#FAF8F3'));
+      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', dark ? '#0D1411' : '#F5F2EB'));
     };
     apply();
     mq.addEventListener('change', apply);
@@ -60,7 +60,7 @@ export default function App() {
   useNotifSync();
 
   if (!d.ready) return <div className="loader"><div className="ring" /></div>;
-  if (!d.settings.onboarded) return (<><Onboarding /><Toasts /></>);
+  if (!d.settings.onboarded) return (<><Onboarding /><Toasts /><div className="status-scrim" /></>);
 
   return (
     <div className="app">
@@ -84,6 +84,7 @@ export default function App() {
       <AssistantSheet />
       <LeftoverHost />
       <Toasts />
+      <div className="status-scrim" />
       <nav className="tabbar" aria-label="Navigation principale">
         {TABS.map((t) => {
           const active = route === t.key || t.also?.includes(route);
