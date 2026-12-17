@@ -21,11 +21,17 @@ export function Thumb({ recipe, size = 64, big = false }: { recipe?: Recipe; siz
   const { photos } = useData();
   const photo = recipe ? photos.get(recipe.id) : undefined;
   const hue = recipe ? cuisineOf(recipe.cuisine).hue : 120;
+  if (big) {
+    return (
+      <div className="hero" style={{ ['--h' as string]: hue }} aria-hidden="true">
+        {photo ? <img className="photo" src={photo.data} alt="" /> : <div className="plate"><span className="emo">{recipe?.emoji ?? '🍽️'}</span></div>}
+        <span className="tag">{photo ? 'Photo du foyer' : 'Illustration'}</span>
+      </div>
+    );
+  }
   return (
-    <div className={`thumb ${big ? 'hero' : ''}`} style={{ ['--h' as string]: hue, width: big ? undefined : size, height: big ? undefined : size }} aria-hidden="true">
-      {photo ? <img src={photo.data} alt="" /> : <span className="emo" style={{ fontSize: big ? undefined : size * 0.5 }}>{recipe?.emoji ?? '🍽️'}</span>}
-      {big && !photo && <span className="tag">Illustration</span>}
-      {big && photo && <span className="tag">Photo du foyer</span>}
+    <div className="thumb" style={{ ['--h' as string]: hue, width: size, height: size }} aria-hidden="true">
+      {photo ? <img src={photo.data} alt="" /> : <span className="emo" style={{ fontSize: size * 0.46 }}>{recipe?.emoji ?? '🍽️'}</span>}
     </div>
   );
 }
@@ -39,8 +45,8 @@ export function RecipeLine({ recipe, right, onClick }: { recipe: Recipe; right?:
     <button className="list-btn" onClick={onClick ?? (() => openRecipe(recipe.id))}>
       <Thumb recipe={recipe} size={56} />
       <div className="grow">
-        <div style={{ fontWeight: 600 }} className="ellipsis">{fav ? '♥ ' : ''}{recipe.name}</div>
-        <div className="small muted">{cuisineOf(recipe.cuisine).label} · {totalTime(recipe)} min · {n.kcal} kcal · {n.prot} g prot. · ~{euros(c.perPortion)}/pers.</div>
+        <div className="rname">{fav ? <span style={{ color: 'var(--gold)' }}>♥ </span> : null}{recipe.name}</div>
+        <div className="meta-line">{cuisineOf(recipe.cuisine).label}<i>·</i>{totalTime(recipe)} min<i>·</i>{n.kcal} kcal<i>·</i>{n.prot} g prot.<i>·</i>~{euros(c.perPortion)}</div>
       </div>
       {right ?? <Icon name="chevronR" size={18} />}
     </button>
@@ -60,7 +66,7 @@ export function MealCard({ date, slot, compact = false }: { date: string; slot: 
     return (
       <div className="card">
         <button className="meal" onClick={() => openPicker(date, slot)}>
-          <div className="thumb" style={{ ['--h' as string]: 120, width: 56, height: 56 }}><Icon name="plus" /></div>
+          <div className="thumb empty-plate" style={{ ['--h' as string]: 40, width: 56, height: 56 }}><Icon name="plus" /></div>
           <div className="grow">
             <div className="slot">{SLOT_LABEL[slot]}</div>
             <div className="muted">Aucun repas prévu — choisir</div>
@@ -74,11 +80,11 @@ export function MealCard({ date, slot, compact = false }: { date: string; slot: 
   return (
     <div className="card">
       <div role="button" tabIndex={0} className={`meal ${e.free ? 'free' : ''}`} onClick={() => (r ? openRecipe(r.id, date, slot) : setMenu(!menu))}>
-        {r ? <Thumb recipe={r} size={compact ? 48 : 64} /> : <div className="thumb" style={{ ['--h' as string]: 40, width: compact ? 48 : 64, height: compact ? 48 : 64 }}><span className="emo" style={{ fontSize: 28 }}>🍴</span></div>}
+        {r ? <Thumb recipe={r} size={compact ? 52 : 68} /> : <div className="thumb" style={{ ['--h' as string]: 40, width: compact ? 52 : 68, height: compact ? 52 : 68 }}><span className="emo" style={{ fontSize: 26 }}>🍴</span></div>}
         <div className="grow">
           <div className="slot">{SLOT_LABEL[slot]} {e.locked && <Icon name="lock" size={12} />} {e.servings !== d.settings.servings && <span>· {e.servings} pers.</span>}</div>
           <div className="name">{r ? r.name : e.free}</div>
-          {r && n && !compact && <div className="small muted">{totalTime(r)} min · {n.kcal} kcal · {n.prot} g protéines</div>}
+          {r && n && !compact && <div className="meta-line">{totalTime(r)} min<i>·</i>{n.kcal} kcal<i>·</i>{n.prot} g protéines</div>}
           {issues.length > 0 && <div className="small" style={{ color: 'var(--danger)', fontWeight: 600 }}>⚠️ Contient : {issues.join(', ')}</div>}
         </div>
         <button className="icon-btn" aria-label="Actions" onClick={(ev) => { ev.stopPropagation(); setMenu(!menu); }}><Icon name="more" /></button>
@@ -195,14 +201,14 @@ export function RecipeSheet() {
 
   return (
     <Sheet title="" onClose={() => close('recipe')} right={<button className="icon-btn" aria-label="Favori" onClick={() => A.rate(r.id, { fav: !rating?.fav, disliked: false })} style={{ color: rating?.fav ? 'var(--danger)' : undefined }}><Icon name={rating?.fav ? 'heartFill' : 'heart'} /></button>}>
-      <div style={{ margin: '-10px -18px 14px' }}><Thumb recipe={r} big /></div>
-      <div className="chips" style={{ marginBottom: 8 }}>
-        <span className="chip accent">{cuisineOf(r.cuisine).emoji} {cuisineOf(r.cuisine).label}</span>
+      <Thumb recipe={r} big />
+      <div className="chips" style={{ marginTop: 18, marginBottom: 4 }}>
+        <span className="chip gold">{cuisineOf(r.cuisine).label}</span>
         {filters.map((f) => <span key={f.id} className="chip">{f.label}</span>)}
         {r.custom && <span className="chip warning">Recette du foyer</span>}
       </div>
-      <h2 className="title-l">{r.name}</h2>
-      <p className="muted" style={{ margin: '6px 0 12px' }}>{r.desc}</p>
+      <h2 className="title-xl recipe-title">{r.name}</h2>
+      <p className="recipe-desc">{r.desc}</p>
       {entry && o.date && o.slot && <div className="chip accent" style={{ marginBottom: 12 }}>{SLOT_LABEL[o.slot]} · {relDay(o.date)}</div>}
 
       {!verdict.ok && (
@@ -210,7 +216,7 @@ export function RecipeSheet() {
       )}
       {off.length > 0 && <div className="alert" style={{ marginBottom: 12 }}><Icon name="info" size={18} /><span>Hors saison ce mois-ci : {off.map((i) => i.name.toLowerCase()).join(', ')}.</span></div>}
 
-      <div className="kpis" style={{ gridTemplateColumns: 'repeat(3,1fr)' }}>
+      <div className="kpis three">
         <div className="card kpi"><b>{r.prep} min</b><span>Préparation</span></div>
         <div className="card kpi"><b>{r.cook} min</b><span>Cuisson</span></div>
         <div className="card kpi"><b>{totalTime(r)} min</b><span>Total</span></div>

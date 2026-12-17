@@ -110,7 +110,7 @@ function WeekView({ date, setDate }: { date: string; setDate: (d: string) => voi
       )}
       {days.filter((x) => showPast || x >= t || addDays(mon, 6) < t).map((x) => (
         <div key={x} className="day-block">
-          <div className={`day-head ${x === t ? 'today' : ''}`}><b>{x === t ? "Aujourd'hui" : longDate(x)}</b>{trainingOn(d.ctx, x) && <span>🏃 {trainingOn(d.ctx, x)!.type}</span>}</div>
+          <div className={`day-head ${x === t ? 'today' : ''}`}><b>{longDate(x)}</b>{trainingOn(d.ctx, x) && <span>🏃 {trainingOn(d.ctx, x)!.type}</span>}</div>
           <div className="stack" style={{ gap: 8, opacity: x < t ? 0.75 : 1 }}>
             <MealCard date={x} slot="dejeuner" compact />
             <MealCard date={x} slot="diner" compact />

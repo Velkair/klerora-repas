@@ -75,7 +75,7 @@ export default function App() {
       {route === 'profil' && <Profile />}
 
       {route !== 'accueil' && (
-        <button className="assistant-fab" aria-label="Assistant" onClick={() => openAssistant()}><span style={{ fontSize: 24 }}>✨</span></button>
+        <button className="assistant-fab" aria-label="Assistant" onClick={() => openAssistant()}><Icon name="sparkle" size={24} /></button>
       )}
 
       <RecipeSheet />

@@ -42,19 +42,20 @@ export function Onboarding() {
     setBusy(false);
   };
 
-  return (
+  const content = (
     <div className="onb">
       <div className="onb-steps">{STEPS.map((x, i) => <i key={x} className={i <= step ? 'on' : ''} />)}</div>
 
       {step === 0 && (
         <>
-          <img className="onb-icon" src="./icon-192.png" alt="" />
-          <h1 className="title-xl">Klerora - Repas</h1>
-          <p className="muted" style={{ fontSize: 17 }}>Votre année de repas, planifiée pour vous : recettes variées et de saison, liste de courses automatique, budget maîtrisé. Plus besoin de se demander chaque jour quoi manger.</p>
+          <div className="welcome-plate"><img src="./icon-192.png" alt="" /></div>
+          <div className="eyebrow">Klerora · Maison</div>
+          <h1 className="title-xl">Votre année de repas.</h1>
+          <p>Des recettes variées et de saison, planifiées pour vous sur 365 jours. La liste de courses se fait seule, le budget est tenu, et tout est partagé avec votre conjoint·e.</p>
           <div className="onb-foot">
             <button className="btn block" onClick={next}>Configurer notre foyer</button>
-            <button className="btn secondary block" onClick={() => setHh('join')}>Rejoindre le foyer de mon conjoint</button>
-            <p className="small muted" style={{ textAlign: 'center' }}>Votre conjoint a déjà configuré l’app ? Rejoignez son foyer avec son code : tout est déjà prêt.</p>
+            <button className="btn gold block" onClick={() => setHh('join')}>Rejoindre le foyer de mon conjoint</button>
+            <p className="small" style={{ textAlign: 'center', margin: '4px 0 0' }}>Votre conjoint·e a déjà configuré l’app ? Rejoignez son foyer avec son code : tout est déjà prêt.</p>
           </div>
         </>
       )}
@@ -143,8 +144,9 @@ export function Onboarding() {
 
       {step === 8 && (
         <>
-          <div className="logo">🗓️</div>
-          <h1 className="title-xl">Tout est prêt</h1>
+          <img className="onb-icon" src="./icon-192.png" alt="" />
+          <div className="eyebrow">Dernière étape</div>
+          <h1 className="title-xl">Tout est prêt.</h1>
           <p className="muted">L’app va planifier les déjeuners et dîners des 365 prochains jours : variés, de saison, dans votre budget et sans vos allergènes. Vous pourrez remplacer, déplacer ou verrouiller n’importe quel repas.</p>
           <div className="onb-foot">
             <button className="btn block" disabled={busy} onClick={finish}>{busy ? 'Planification de l’année…' : 'Planifier notre année'}</button>
@@ -156,4 +158,5 @@ export function Onboarding() {
       {hh && <HouseholdSheet mode={hh} hasData={getData().plan.size > 0} onClose={() => setHh(null)} onDone={() => { if (hh === 'create') setStep(7); }} />}
     </div>
   );
+  return step === 0 ? <div className="welcome-wrap">{content}</div> : content;
 }

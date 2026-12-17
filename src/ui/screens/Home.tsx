@@ -10,9 +10,9 @@ import { eligible, entryId } from '../../services/planner';
 import { buildList, listTotals } from '../../services/shopping';
 import { freshness } from '../../services/stock';
 import { Icon } from '../components/Icon';
-import { MealCard } from '../components/recipe';
+import { cuisineOf, MealCard, Thumb } from '../components/recipe';
 import { Progress, Ring, toast } from '../components/ui';
-import { go, openAssistant } from '../nav';
+import { go, openAssistant, openPicker, openRecipe } from '../nav';
 import { SyncBadge } from '../components/SyncBadge';
 
 export function Home() {
@@ -35,15 +35,41 @@ export function Home() {
   const kcal = todayMeals.reduce((a, r) => a + perPortion(r!, d.ings).kcal, 0);
   const prot = todayMeals.reduce((a, r) => a + perPortion(r!, d.ings).prot, 0);
 
+  // Repas à la une : le prochain repas de la journée
+  const featSlot = h < 14 ? 'dejeuner' : 'diner';
+  const featDate = h >= 21 ? addDays(t, 1) : t;
+  const featE = d.plan.get(entryId(featDate, h >= 21 ? 'dejeuner' : featSlot));
+  const featR = featE?.recipeId ? d.recipeMap.get(featE.recipeId) : undefined;
+  const otherSlot = featSlot === 'dejeuner' ? 'diner' : 'dejeuner';
+  const featLabel = h >= 21 ? 'Demain midi' : featSlot === 'dejeuner' ? 'Ce midi' : 'Ce soir';
+
   return (
     <div className="screen">
-      <div className="top">
+      <div className="top" style={{ alignItems: 'flex-start' }}>
         <div className="grow">
-          <div className="eyebrow">{longDate(t).replace(/^./, (c) => c.toUpperCase())}</div>
-          <h1 className="title-xl">{hello}{name ? ` ${name}` : ''}</h1>
+          <div className="greeting-date">{longDate(t)}</div>
+          <h1 className="title-xl" style={{ marginTop: 6 }}>{hello}{name ? <>,<br />{name}</> : ''}</h1>
         </div>
         <SyncBadge />
       </div>
+
+      {featR ? (
+        <div className="feature" style={{ marginBottom: 14 }}>
+          <div className="plate-wrap"><Thumb recipe={featR} size={150} /></div>
+          <div className="eyebrow">{featLabel} · {cuisineOf(featR.cuisine).label}</div>
+          <h2>{featR.name}</h2>
+          <p className="desc">{featR.desc}</p>
+          <div className="stats3">
+            <div><b>{featR.prep + featR.cook}</b><span>minutes</span></div>
+            <div><b>{perPortion(featR, d.ings).kcal}</b><span>kcal</span></div>
+            <div><b>{perPortion(featR, d.ings).prot} g</b><span>protéines</span></div>
+          </div>
+          <div className="actions">
+            <button className="btn" onClick={() => openRecipe(featR.id, featDate, featE!.slot)}>Voir la recette</button>
+            {featDate >= t && <button className="btn gold" onClick={() => openPicker(featDate, featE!.slot)}>Changer</button>}
+          </div>
+        </div>
+      ) : null}
 
       {planned < 14 && (
         <div className="card pad stack" style={{ marginBottom: 14 }}>
@@ -66,10 +92,11 @@ export function Home() {
         <div className="alert" style={{ marginBottom: 14 }}><Icon name="info" size={18} /><span>Avec votre profil, seules {poolSize} recettes de la base sont compatibles : certaines reviendront plus souvent. Ajoutez vos propres recettes pour plus de variété.</span></div>
       )}
 
-      <div className="section-title" style={{ marginTop: 6 }}><span>Aujourd’hui</span><button className="link" onClick={() => go('planning')}>Planning</button></div>
+      <div className="section-title"><span>{featR && h < 21 ? (otherSlot === 'diner' ? 'Ce soir' : 'Ce midi') : 'Aujourd’hui'}</span><button className="link" onClick={() => go('planning')}>Planning</button></div>
       <div className="stack">
-        <MealCard date={t} slot="dejeuner" />
-        <MealCard date={t} slot="diner" />
+        {(!featR || h >= 21) && <MealCard date={t} slot="dejeuner" />}
+        {(!featR || h >= 21 || otherSlot === 'diner') && <MealCard date={t} slot="diner" />}
+        {featR && h < 21 && otherSlot === 'dejeuner' && <MealCard date={t} slot="dejeuner" />}
       </div>
       {kcal > 0 && <p className="small muted" style={{ margin: '8px 2px 0' }}>Déjeuner + dîner : environ {kcal} kcal et {prot} g de protéines par personne (estimation).</p>}
 
@@ -110,12 +137,12 @@ export function Home() {
         <button className="card pad" style={{ textAlign: 'left' }} onClick={() => go('budget')}>
           <div className="row">
             <Ring value={(wb.mealsCost / 0.85 / d.settings.budgetMax) * 100} size={58} />
-            <div className="grow"><div style={{ fontWeight: 700 }}>{euros(wb.mealsCost / 0.85, 0)}</div><div className="small muted">prévu / {euros(d.settings.budgetMax, 0)}</div></div>
+            <div className="grow"><div className="big-num" style={{ fontSize: 24 }}>{euros(wb.mealsCost / 0.85, 0)}</div><div className="small muted">prévus sur {euros(d.settings.budgetMax, 0)}</div></div>
           </div>
           <div className="small muted" style={{ marginTop: 8 }}>Dépensé : {euros(wb.spent, 0)}</div>
         </button>
         <button className="card pad" style={{ textAlign: 'left' }} onClick={() => go('courses')}>
-          <div style={{ fontWeight: 700 }}>🛒 {shop.done}/{shop.count}</div>
+          <div className="big-num" style={{ fontSize: 24 }}>{shop.done}<span className="muted" style={{ fontSize: 17 }}> / {shop.count}</span></div>
           <div className="small muted" style={{ margin: '4px 0 10px' }}>produits achetés · ~{euros(shop.remaining, 0)} restant</div>
           <Progress value={shop.count ? (shop.done / shop.count) * 100 : 0} />
         </button>
@@ -128,8 +155,8 @@ export function Home() {
       </div>
 
       <button className="card pad row" style={{ marginTop: 16, width: '100%', textAlign: 'left' }} onClick={() => openAssistant()}>
-        <div className="logo" style={{ width: 42, height: 42, fontSize: 20, margin: 0, borderRadius: 12 }}>✨</div>
-        <div className="grow"><div style={{ fontWeight: 650 }}>Assistant</div><div className="small muted">« Remplace le dîner de mercredi », « Une semaine à 80 € »…</div></div>
+        <span className="logo"><Icon name="sparkle" size={20} /></span>
+        <div className="grow"><div className="rname">Assistant</div><div className="small muted">« Remplace le dîner de mercredi », « Une semaine à 80 € »…</div></div>
         <Icon name="chevronR" size={18} />
       </button>
     </div>
