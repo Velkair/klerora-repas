@@ -9,6 +9,7 @@ import { weekBudget } from '../src/services/budget';
 import { ask } from '../src/services/assistant';
 import { addDays, monday, today } from '../src/services/dates';
 import { computeNotifs, toICS } from '../src/services/notifs';
+import { findTimers } from '../src/services/timers';
 
 let fails = 0;
 const ok = (c: boolean, m: string) => { if (!c) { fails++; console.log('ÉCHEC :', m); } };
@@ -153,6 +154,16 @@ ok(alg.recipes!.every((r) => !recipeAllergens(r, ings).includes('gluten')), 'ass
 const notifs = computeNotifs(settings, ctx.plan, recMap, ings, [], 14);
 console.log('Rappels sur 14 j :', notifs.length, '— décongélation :', notifs.filter((n) => n.kind === 'thaw').length);
 ok(toICS(notifs).includes('BEGIN:VALARM'), 'export calendrier');
+
+// Minuteurs du mode cuisine
+{
+  const t1 = findTimers('Couvre et laisse mijoter 2 h 30 à feu très doux');
+  const t2 = findTimers('Cuis les pâtes 10 min, puis ajoute 2 à 3 min de cuisson');
+  ok(t1[0]?.seconds === 9000 && t2.map((t) => t.seconds).join(',') === '600,180', `minuteurs détectés (${JSON.stringify([t1, t2])})`);
+  let withTimer = 0, steps = 0;
+  for (const r of BASE_RECIPES) for (const st of r.steps) { steps++; if (findTimers(st).length) withTimer++; }
+  console.log(`Mode cuisine : ${withTimer} étapes sur ${steps} ont un minuteur`);
+}
 
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTous les tests passent ✅');
 process.exit(fails ? 1 : 0);

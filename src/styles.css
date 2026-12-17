@@ -525,3 +525,68 @@ html, body { min-height: 100%; min-height: 100dvh; }
 .sheet-handle { width: 44px; height: 5px; margin: 6px auto 8px; background: rgba(23, 36, 29, 0.18); }
 [data-theme='sombre'] .sheet-handle { background: rgba(236, 233, 224, 0.22); }
 .sheet-head { touch-action: none; }
+
+/* ---------- Finitions ---------- */
+.status-scrim { display: none; }
+.assistant-fab { display: none; }
+.assistant-btn { color: var(--gold); background: var(--surface); box-shadow: var(--shadow), inset 0 0 0 1px rgba(176, 144, 90, 0.35); }
+[data-theme='sombre'] .assistant-btn { color: var(--gold); }
+.top .row .icon-btn { flex: none; }
+
+/* ---------- Fiche recette : actions ---------- */
+.recipe-cta { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; margin-top: 26px; }
+.recipe-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.recipe-links button { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--hairline); font-size: 13.5px; font-weight: 600; color: var(--text-2); }
+.recipe-links button svg { color: var(--gold); }
+.recipe-links button.danger { color: var(--danger); }
+.recipe-links button.danger svg { color: var(--danger); }
+
+/* ---------- Choix d'un jour ---------- */
+.day-picker { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 2px 20px 4px; scroll-snap-type: x proximity; }
+.day-picker::-webkit-scrollbar { display: none; }
+.day-picker button { flex: none; width: 54px; height: 66px; border-radius: 18px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--hairline); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; scroll-snap-align: start; }
+.day-picker button span { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2); }
+.day-picker button b { font-family: var(--serif); font-size: 20px; font-weight: 500; }
+.day-picker button.on { background: var(--forest); box-shadow: none; }
+.day-picker button.on span, .day-picker button.on b { color: #f4efe3; }
+[data-theme='sombre'] .day-picker button.on { background: var(--accent); }
+[data-theme='sombre'] .day-picker button.on span, [data-theme='sombre'] .day-picker button.on b { color: var(--accent-contrast); }
+.list-btn .ico-round { width: 36px; height: 36px; }
+.list-btn > .grow { font-weight: 550; }
+
+/* ---------- Mode cuisine ---------- */
+.cook {
+  position: fixed; inset: 0; z-index: 120; display: flex; flex-direction: column; color: #f4efe3;
+  padding: calc(var(--safe-t) + 14px) 22px calc(var(--safe-b) + 18px);
+  background: radial-gradient(120% 60% at 50% 0%, rgba(201, 173, 122, 0.18), transparent 60%), linear-gradient(170deg, var(--forest-2), #0f2219 85%);
+  animation: fade 0.25s ease;
+}
+.cook .eyebrow { color: var(--gold-2); }
+.cook-top { display: flex; align-items: center; gap: 14px; }
+.cook-close { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #f4efe3; background: rgba(244, 239, 227, 0.1); flex: none; }
+.cook-name { font-family: var(--serif); font-size: 19px; font-weight: 500; }
+.cook-progress { height: 3px; border-radius: 9px; background: rgba(244, 239, 227, 0.12); margin: 16px 0 6px; overflow: hidden; }
+.cook-progress i { display: block; height: 100%; background: var(--gold-2); transition: width 0.4s ease; }
+.cook-body { flex: 1; overflow-y: auto; padding: 18px 0; }
+.cook-title { font-family: var(--serif); font-weight: 450; font-size: 32px; line-height: 1.1; margin: 4px 0 18px; }
+.cook-step { font-family: var(--serif); font-weight: 400; font-size: 29px; line-height: 1.32; letter-spacing: -0.01em; margin: 6px 0 18px; }
+.cook-muted { color: rgba(244, 239, 227, 0.7); }
+.cook-list { display: grid; gap: 2px; }
+.cook-ing { display: flex; align-items: center; gap: 14px; padding: 13px 4px; text-align: left; font-size: 17px; color: #f4efe3; border-bottom: 1px solid rgba(244, 239, 227, 0.09); }
+.cook-ing b { font-family: var(--serif); font-weight: 500; color: var(--gold-2); }
+.cook-ing.on { color: rgba(244, 239, 227, 0.45); }
+.cook-ing .check { box-shadow: inset 0 0 0 1.6px rgba(201, 173, 122, 0.7); }
+.cook-ing .check.on { background: var(--gold-2); color: #13281e; }
+.cook-timer-btn { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px; border-radius: 999px; color: var(--gold-2); box-shadow: inset 0 0 0 1px rgba(201, 173, 122, 0.6); font-weight: 650; }
+.cook-timers { display: grid; gap: 8px; margin-bottom: 12px; }
+.cook-timer { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; background: rgba(244, 239, 227, 0.08); }
+.cook-timer b { font-family: var(--serif); font-size: 24px; font-weight: 500; min-width: 78px; font-variant-numeric: tabular-nums; }
+.cook-timer span { flex: 1; font-size: 13px; color: rgba(244, 239, 227, 0.7); }
+.cook-timer button { color: rgba(244, 239, 227, 0.6); }
+.cook-timer.done { background: var(--gold-2); color: #13281e; animation: pulse 1s ease infinite; }
+.cook-timer.done span, .cook-timer.done button { color: #13281e; }
+.cook-nav { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
+.cook-primary, .cook-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 56px; border-radius: 999px; font-weight: 650; font-size: 16px; }
+.cook-primary { background: #f4efe3; color: var(--forest); padding: 0 26px; }
+.cook-secondary { color: #f4efe3; background: rgba(244, 239, 227, 0.1); }
+.cook-secondary:disabled { opacity: 0.35; }

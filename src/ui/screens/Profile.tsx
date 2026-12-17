@@ -27,7 +27,7 @@ export function Profile() {
   const s = d.settings;
   return (
     <div className="screen">
-      <Top title="Réglages" eyebrow={s.householdName} />
+      <Top title="Réglages" eyebrow={s.householdName} assistant={false} />
 
       <Household />
 

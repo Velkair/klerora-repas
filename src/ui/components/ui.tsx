@@ -1,6 +1,7 @@
 // Composants partagés : feuilles modales, confirmation, interrupteurs, sélecteurs, toasts…
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './Icon';
+import { openAssistant } from '../nav';
 
 /** Fenêtre qui monte du bas ; se ferme en la glissant vers le bas (comme sur iOS) ou avec « Fermer ». */
 export function Sheet({ title, onClose, children, right, z = 50 }: { title: string; onClose: () => void; children: ReactNode; right?: ReactNode; z?: number }) {
@@ -187,7 +188,16 @@ export function Empty({ title, text, children }: { title: string; text?: string;
   );
 }
 
-export function Top({ title, eyebrow, right, back }: { title: string; eyebrow?: ReactNode; right?: ReactNode; back?: () => void }) {
+/** Bouton de l'assistant, placé dans l'en-tête des écrans. */
+export function AssistantButton() {
+  return (
+    <button className="icon-btn assistant-btn" aria-label="Assistant" onClick={() => openAssistant()}>
+      <Icon name="sparkle" size={20} />
+    </button>
+  );
+}
+
+export function Top({ title, eyebrow, right, back, assistant = true }: { title: string; eyebrow?: ReactNode; right?: ReactNode; back?: () => void; assistant?: boolean }) {
   return (
     <div className="top">
       <div className="grow">
@@ -199,7 +209,10 @@ export function Top({ title, eyebrow, right, back }: { title: string; eyebrow?: 
         {eyebrow && <div className="eyebrow">{eyebrow}</div>}
         <h1 className="title-xl">{title}</h1>
       </div>
-      {right}
+      <div className="row" style={{ gap: 8 }}>
+        {right}
+        {assistant && <AssistantButton />}
+      </div>
     </div>
   );
 }

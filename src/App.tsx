@@ -5,9 +5,10 @@ import * as A from './services/actions';
 import { computeNotifs } from './services/notifs';
 import { Icon } from './ui/components/Icon';
 import { AssistantSheet } from './ui/components/Assistant';
-import { EditorSheet, LeftoverHost, PickerSheet, RecipeSheet } from './ui/components/recipe';
+import { EditorSheet, LeftoverHost, PickerSheet, RecipeSheet, ScheduleSheet } from './ui/components/recipe';
+import { CookMode } from './ui/components/CookMode';
 import { Toasts } from './ui/components/ui';
-import { go, openAssistant, useReconfigure, useRoute, type Route } from './ui/nav';
+import { go, useReconfigure, useRoute, type Route } from './ui/nav';
 import { Budget } from './ui/screens/Budget';
 import { Home } from './ui/screens/Home';
 import { More } from './ui/screens/More';
@@ -61,7 +62,7 @@ export default function App() {
   useNotifSync();
 
   if (!d.ready) return <div className="loader"><div className="ring" /></div>;
-  if (!d.settings.onboarded || reconfigure) return (<><Onboarding edit={d.settings.onboarded && reconfigure} /><Toasts /><div className="status-scrim" /></>);
+  if (!d.settings.onboarded || reconfigure) return (<><Onboarding edit={d.settings.onboarded && reconfigure} /><Toasts /></>);
 
   return (
     <div className="app">
@@ -75,17 +76,14 @@ export default function App() {
       {route === 'sport' && <Sport />}
       {route === 'profil' && <Profile />}
 
-      {route !== 'accueil' && (
-        <button className="assistant-fab" aria-label="Assistant" onClick={() => openAssistant()}><Icon name="sparkle" size={24} /></button>
-      )}
-
       <RecipeSheet />
       <PickerSheet />
       <EditorSheet />
       <AssistantSheet />
       <LeftoverHost />
+      <ScheduleSheet />
+      <CookMode />
       <Toasts />
-      <div className="status-scrim" />
       <nav className="tabbar" aria-label="Navigation principale">
         {TABS.map((t) => {
           const active = route === t.key || t.also?.includes(route);

@@ -89,56 +89,104 @@ export function MealCard({ date, slot, compact = false }: { date: string; slot: 
         </div>
         <button className="icon-btn" aria-label="Actions" onClick={(ev) => { ev.stopPropagation(); setMenu(!menu); }}><Icon name="more" /></button>
       </div>
-      {menu && (
-        <div className="meal-actions">
-          {!past && <button className="mini accent" onClick={() => openPicker(date, slot)}><Icon name="swap" size={15} />Remplacer</button>}
-          <MoveButton date={date} slot={slot} />
-          <ServingsMini entry={e} />
-          {!past && <button className="mini" onClick={() => A.toggleLock(date, slot)}><Icon name={e.locked ? 'unlock' : 'lock'} size={15} />{e.locked ? 'Déverrouiller' : 'Verrouiller'}</button>}
-          {r && <button className="mini" onClick={() => setLeftover(r)}>🥡 Restes</button>}
-          <button className="mini danger" onClick={() => { A.clearMeal(date, slot); setMenu(false); }}><Icon name="trash" size={15} />Retirer</button>
-        </div>
-      )}
+      {menu && <MealActions date={date} slot={slot} onClose={() => setMenu(false)} />}
     </div>
+  );
+}
+
+function MealActions({ date, slot, onClose }: { date: string; slot: Slot; onClose: () => void }) {
+  const d = useData();
+  const e = d.plan.get(entryId(date, slot));
+  const r = e?.recipeId ? d.recipeMap.get(e.recipeId) : undefined;
+  const [move, setMove] = useState(false);
+  const past = date < today();
+  if (!e) return null;
+  const act = (fn: () => unknown) => { void fn(); onClose(); };
+  return (
+    <Sheet title="" onClose={onClose} z={60}>
+      <div className="row" style={{ marginBottom: 14 }}>
+        {r ? <Thumb recipe={r} size={60} /> : <div className="thumb" style={{ ['--h' as string]: 40, width: 60, height: 60 }}><span className="emo" style={{ fontSize: 26 }}>🍴</span></div>}
+        <div className="grow">
+          <div className="eyebrow" style={{ marginBottom: 2 }}>{SLOT_LABEL[slot]} · {relDay(date)}</div>
+          <div className="rname" style={{ fontSize: 20 }}>{r ? r.name : e.free}</div>
+        </div>
+      </div>
+      <div className="card list">
+        {r && <button className="list-btn" onClick={() => act(() => openRecipe(r.id, date, slot))}><span className="ico-round gold"><Icon name="book" size={18} /></span><span className="grow">Voir la recette</span><Icon name="chevronR" size={18} /></button>}
+        {r && <button className="list-btn" onClick={() => act(() => open({ cook: { id: r.id, servings: e.servings } }))}><span className="ico-round gold"><Icon name="fire" size={18} /></span><span className="grow">Cuisiner maintenant</span><Icon name="chevronR" size={18} /></button>}
+        {!past && <button className="list-btn" onClick={() => act(() => openPicker(date, slot))}><span className="ico-round gold"><Icon name="swap" size={18} /></span><span className="grow">Remplacer ce repas</span><Icon name="chevronR" size={18} /></button>}
+        <button className="list-btn" onClick={() => setMove(true)}><span className="ico-round gold"><Icon name="move" size={18} /></span><span className="grow">Déplacer à un autre jour</span><Icon name="chevronR" size={18} /></button>
+        <div className="list-btn"><span className="ico-round gold"><Icon name="people" size={18} /></span><span className="grow">Nombre de personnes</span><Stepper value={e.servings} onChange={(v) => A.setServings(date, slot, v)} /></div>
+        {!past && <button className="list-btn" onClick={() => act(() => A.toggleLock(date, slot))}><span className="ico-round gold"><Icon name={e.locked ? 'unlock' : 'lock'} size={18} /></span><span className="grow">{e.locked ? 'Déverrouiller' : 'Verrouiller'}<div className="small muted">{e.locked ? 'Pourra être remplacé par une nouvelle planification' : 'Ne sera jamais remplacé automatiquement'}</div></span></button>}
+        {r && <button className="list-btn" onClick={() => act(() => setLeftover(r))}><span className="ico-round gold"><Icon name="box" size={18} /></span><span className="grow">Enregistrer des restes</span><Icon name="chevronR" size={18} /></button>}
+      </div>
+      <button className="btn ghost block" style={{ color: 'var(--danger)', marginTop: 10 }} onClick={() => act(() => A.clearMeal(date, slot))}>Retirer du planning</button>
+      {move && <MoveSheet date={date} slot={slot} onClose={() => { setMove(false); onClose(); }} />}
+    </Sheet>
+  );
+}
+
+function MoveSheet({ date, slot, onClose }: { date: string; slot: Slot; onClose: () => void }) {
+  const [to, setTo] = useState(addDays(date, 1) < today() ? today() : addDays(date, 1));
+  const [toSlot, setToSlot] = useState<Slot>(slot);
+  return (
+    <Sheet title="Déplacer le repas" onClose={onClose} z={70}>
+      <div className="stack">
+        <DayPicker value={to} onChange={setTo} />
+        <div className="segmented"><button className={toSlot === 'dejeuner' ? 'on' : ''} onClick={() => setToSlot('dejeuner')}>Déjeuner</button><button className={toSlot === 'diner' ? 'on' : ''} onClick={() => setToSlot('diner')}>Dîner</button></div>
+        <p className="small muted" style={{ margin: 0 }}>Si un repas est déjà prévu à cet endroit, les deux repas sont échangés. La liste de courses se met à jour toute seule.</p>
+        <button className="btn block" onClick={async () => { await A.moveMeal({ date, slot }, { date: to, slot: toSlot }); toast('Repas déplacé'); onClose(); }}>Déplacer · {relDay(to)}</button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** Choix rapide d'un jour parmi les 3 prochaines semaines. */
+export function DayPicker({ value, onChange }: { value: string; onChange: (d: string) => void }) {
+  const t = today();
+  const days = Array.from({ length: 21 }, (_, k) => addDays(t, k));
+  return (
+    <div className="day-picker">
+      {days.map((x) => {
+        const dt = new Date(`${x}T12:00:00`);
+        return (
+          <button key={x} className={x === value ? 'on' : ''} onClick={() => onChange(x)}>
+            <span>{x === t ? 'Auj.' : dt.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span>
+            <b>{dt.getDate()}</b>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Planifier une recette : choix du jour et du repas, en un geste. */
+export function ScheduleSheet() {
+  const ov = useOverlay();
+  const d = useData();
+  const o = ov.schedule;
+  const [date, setDate] = useState(today());
+  const [slot, setSlot] = useState<Slot>('diner');
+  const r = o ? d.recipeMap.get(o.id) : undefined;
+  if (!o || !r) return null;
+  const cur = d.plan.get(entryId(date, slot));
+  const curName = cur?.recipeId ? d.recipeMap.get(cur.recipeId)?.name : cur?.free;
+  return (
+    <Sheet title="Planifier" onClose={() => close('schedule')} z={75}>
+      <div className="stack">
+        <div className="row"><Thumb recipe={r} size={52} /><div className="rname grow">{r.name}</div></div>
+        <DayPicker value={date} onChange={setDate} />
+        <div className="segmented"><button className={slot === 'dejeuner' ? 'on' : ''} onClick={() => setSlot('dejeuner')}>Déjeuner</button><button className={slot === 'diner' ? 'on' : ''} onClick={() => setSlot('diner')}>Dîner</button></div>
+        {curName && <div className="banner"><Icon name="info" size={18} /><span>Remplacera « {curName} ».</span></div>}
+        <button className="btn block" onClick={async () => { await A.setMeal(date, slot, r.id); close('schedule'); toast(`${SLOT_LABEL[slot]} · ${relDay(date)} : c’est noté`); }}>Planifier · {SLOT_LABEL[slot].toLowerCase()} {date === today() ? 'aujourd’hui' : relDay(date).toLowerCase()}</button>
+      </div>
+    </Sheet>
   );
 }
 
 let setLeftover: (r: Recipe) => void = () => undefined;
 
-function ServingsMini({ entry }: { entry: PlanEntry }) {
-  return (
-    <span className="mini" style={{ padding: '0 4px 0 10px' }}>
-      <Icon name="people" size={15} />
-      <Stepper value={entry.servings} onChange={(v) => A.setServings(entry.date, entry.slot, v)} />
-    </span>
-  );
-}
 
-function MoveButton({ date, slot }: { date: string; slot: Slot }) {
-  const [openM, setOpen] = useState(false);
-  const [to, setTo] = useState(addDays(date, 1));
-  const [toSlot, setToSlot] = useState<Slot>(slot);
-  return (
-    <>
-      <button className="mini" onClick={() => setOpen(true)}><Icon name="move" size={15} />Déplacer</button>
-      {openM && (
-        <Sheet title="Déplacer le repas" onClose={() => setOpen(false)} z={70}>
-          <div className="stack">
-            <Field label="Nouveau jour"><input className="input" type="date" value={to} min={today()} onChange={(e) => setTo(e.target.value)} /></Field>
-            <Field label="Repas">
-              <select className="input" value={toSlot} onChange={(e) => setToSlot(e.target.value as Slot)}>
-                <option value="dejeuner">Déjeuner</option>
-                <option value="diner">Dîner</option>
-              </select>
-            </Field>
-            <p className="small muted">Si un repas est déjà prévu à cet endroit, les deux repas sont échangés. La liste de courses se met à jour toute seule.</p>
-            <button className="btn block" onClick={async () => { await A.moveMeal({ date, slot }, { date: to, slot: toSlot }); setOpen(false); toast('Repas déplacé'); }}>Déplacer</button>
-          </div>
-        </Sheet>
-      )}
-    </>
-  );
-}
 
 /** Fenêtre « mettre les restes au frais » (montée une fois dans l'app). */
 export function LeftoverHost() {
@@ -172,7 +220,6 @@ export function RecipeSheet() {
   const r = o ? d.recipeMap.get(o.id) : undefined;
   const entry = o?.date && o.slot ? d.plan.get(entryId(o.date, o.slot)) : undefined;
   const [servings, setServings] = useState<number | null>(null);
-  const [planDate, setPlanDate] = useState<string | null>(null);
   const [del, setDel] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   if (!o) return null;
@@ -281,26 +328,22 @@ export function RecipeSheet() {
         </div>
       </div>
 
-      <div className="section-title">Actions</div>
-      <div className="stack">
-        {o.date && o.slot && o.date >= today() && <button className="btn secondary block" onClick={() => openPicker(o.date!, o.slot!)}><Icon name="swap" size={18} />Remplacer ce repas</button>}
-        <div className="row">
-          <input className="input grow" type="date" value={planDate ?? today()} min={today()} onChange={(e) => setPlanDate(e.target.value)} />
-          <button className="btn" onClick={async () => {
-            const date = planDate ?? today();
-            const slot: Slot = d.plan.get(entryId(date, 'diner')) && !d.plan.get(entryId(date, 'dejeuner')) ? 'dejeuner' : 'diner';
-            await A.setMeal(date, slot, r.id);
-            toast(`Ajouté au ${SLOT_LABEL[slot].toLowerCase()} · ${longDate(date)}`);
-          }}>Planifier</button>
-        </div>
-        <div className="grid2">
-          <button className="btn secondary" onClick={() => openEditor(r.custom ? r.id : undefined, r.custom ? undefined : r.id)}><Icon name="edit" size={18} />Modifier</button>
-          <button className="btn secondary" onClick={() => fileRef.current?.click()}><Icon name="photo" size={18} />Ma photo</button>
-        </div>
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
-        {d.photos.get(r.id) && <button className="btn ghost block" onClick={() => A.setPhoto(r.id, null)}>Retirer ma photo</button>}
-        <button className="btn ghost block" style={{ color: 'var(--danger)' }} onClick={() => setDel(true)}>{r.custom ? (r.baseId ? 'Revenir à la recette d’origine' : 'Supprimer cette recette') : 'Masquer cette recette'}</button>
+      <div className="recipe-cta">
+        <button className="btn" onClick={() => open({ cook: { id: r.id, servings: s } })}><Icon name="fire" size={18} />Cuisiner</button>
+        {o.date && o.slot && o.date >= today() ? (
+          <button className="btn secondary" onClick={() => openPicker(o.date!, o.slot!)}><Icon name="swap" size={18} />Remplacer</button>
+        ) : (
+          <button className="btn secondary" onClick={() => open({ schedule: { id: r.id } })}><Icon name="calendar" size={18} />Planifier</button>
+        )}
       </div>
+      <div className="recipe-links">
+        <button onClick={() => openEditor(r.custom ? r.id : undefined, r.custom ? undefined : r.id)}><Icon name="edit" size={16} />Modifier</button>
+        <button onClick={() => fileRef.current?.click()}><Icon name="photo" size={16} />{d.photos.get(r.id) ? 'Changer la photo' : 'Ma photo'}</button>
+        {d.photos.get(r.id) && <button onClick={() => A.setPhoto(r.id, null)}><Icon name="close" size={16} />Retirer la photo</button>}
+        {o.date && o.slot && <button onClick={() => open({ schedule: { id: r.id } })}><Icon name="calendar" size={16} />Planifier un autre jour</button>}
+        <button className="danger" onClick={() => setDel(true)}><Icon name="trash" size={16} />{r.custom ? (r.baseId ? 'Version d’origine' : 'Supprimer') : 'Masquer'}</button>
+      </div>
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
       {del && <Confirm title={r.custom ? 'Supprimer ?' : 'Masquer la recette ?'} text={r.custom ? 'Cette recette du foyer sera supprimée sur vos deux téléphones.' : 'Elle ne sera plus proposée ni affichée. Les repas déjà planifiés restent.'} confirmLabel={r.custom ? 'Supprimer' : 'Masquer'} onConfirm={async () => { await A.deleteRecipe(r); close('recipe'); toast('C’est fait'); }} onClose={() => setDel(false)} />}
     </Sheet>
   );

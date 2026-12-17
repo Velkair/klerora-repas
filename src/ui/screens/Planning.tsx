@@ -54,7 +54,8 @@ function DayView({ date, setDate }: { date: string; setDate: (d: string) => void
       </div>
       {tot.kcal > 0 && (
         <>
-          <div className="section-title">Apport du jour (déjeuner + dîner, par personne)</div>
+          <div className="section-title">Apport du jour</div>
+          <p className="small muted" style={{ margin: '-6px 2px 10px' }}>Déjeuner + dîner, par personne (estimation)</p>
           <div className="card pad stack">
             <div className="macros" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>
               <div><b>{tot.kcal}</b><span>kcal</span></div>

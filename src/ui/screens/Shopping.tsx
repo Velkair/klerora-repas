@@ -64,7 +64,7 @@ export function Shopping() {
                 {ENSEIGNES.filter((x) => x !== 'Boulangerie').map((x) => <option key={x}>{x}</option>)}
               </select>
             </div>
-            <div className="small muted">Les prix sont des estimations, sauf ceux que vous avez corrigés (Budget → Prix). La liste se recalcule à chaque changement de repas, et se coche en direct sur vos deux téléphones.</div>
+            <div className="small muted">Prix estimés, sauf ceux corrigés dans Budget → Prix. La liste se met à jour toute seule et se coche en direct à deux.</div>
           </div>
 
           <div className="row" style={{ margin: '14px 2px 0', gap: 8 }}>

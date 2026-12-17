@@ -10,6 +10,8 @@ export interface Overlay {
   picker?: { date: string; slot: Slot };
   assistant?: { prompt?: string };
   editor?: { id?: string; fromId?: string };
+  cook?: { id: string; servings: number };
+  schedule?: { id: string };
 }
 
 let overlay: Overlay = {};
@@ -76,6 +78,8 @@ export const openRecipe = (id: string, date?: string, slot?: Slot) => open({ rec
 export const openPicker = (date: string, slot: Slot) => open({ picker: { date, slot } });
 export const openAssistant = (prompt?: string) => open({ assistant: { prompt } });
 export const openEditor = (id?: string, fromId?: string) => open({ editor: { id, fromId } });
+export const openCook = (id: string, servings: number) => open({ cook: { id, servings } });
+export const openSchedule = (id: string) => open({ schedule: { id } });
 
 // Questionnaire relancé depuis les réglages (modification du profil)
 let reconfigure = false;

@@ -18,7 +18,7 @@ export function More() {
   ];
   return (
     <div className="screen">
-      <Top title="Plus" />
+      <Top title="Plus" assistant={false} />
       <button className="card pad row" style={{ width: '100%', textAlign: 'left', marginBottom: 14 }} onClick={() => go('profil')}>
         <span className="ico-round gold"><Icon name="people" size={20} /></span>
         <div className="grow">
