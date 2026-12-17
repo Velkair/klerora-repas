@@ -1,0 +1,27 @@
+{
+  "name": "klerora-repas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Klerora - Repas — Mon année de repas",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p . && vite build",
+    "test": "esbuild tests/run.ts --bundle --platform=node --format=esm --outfile=.tests.mjs --log-level=warning && node .tests.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.47.0",
+    "idb": "^8.0.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "typescript": "^7.0.2",
+    "vite": "^5.4.21",
+    "vite-plugin-singlefile": "^2.0.3",
+    "esbuild": "^0.21.5"
+  }
+}
