@@ -1,6 +1,6 @@
 // Accueil : repas du jour, rappels, budget et courses de la semaine.
 import { useMemo } from 'react';
-import { useData } from '../../data/store';
+import { updateSettings, useData } from '../../data/store';
 import * as A from '../../services/actions';
 import { weekBudget } from '../../services/budget';
 import { addDays, longDate, monday, today } from '../../services/dates';
@@ -50,6 +50,16 @@ export function Home() {
           <div style={{ fontWeight: 650 }}>Votre année de repas n’est pas encore planifiée</div>
           <div className="small muted">L’app prépare 365 jours de déjeuners et dîners variés, de saison, adaptés à votre budget et à vos allergies. Vous pourrez tout modifier.</div>
           <button className="btn block" onClick={async () => { const n = await A.planYear(); toast(`${n} repas planifiés`); }}>Planifier l’année</button>
+        </div>
+      )}
+      {(d.settings.planVersion ?? 1) < 2 && planned >= 14 && (
+        <div className="card pad stack" style={{ marginBottom: 14 }}>
+          <div style={{ fontWeight: 650 }}>Nouveau : plus de viande blanche, moins de végétarien</div>
+          <div className="small muted">Les plats végétaliens sont remplacés par des recettes au poulet ou à la dinde, et le planning vise environ {d.settings.vegPerWeek ?? 2} repas végétariens par semaine (réglable dans Profil → Alimentation). Mettre à jour les repas à venir ? Les repas verrouillés et les repas libres sont conservés.</div>
+          <div className="grid2">
+            <button className="btn" onClick={async () => { const n = await A.planRange(today(), 365, 'regenerate'); await updateSettings({ planVersion: 2 }); toast(`${n} repas mis à jour`); }}>Mettre à jour</button>
+            <button className="btn secondary" onClick={() => updateSettings({ planVersion: 2 })}>Garder l’actuel</button>
+          </div>
         </div>
       )}
       {poolSize < 14 && (

@@ -2,7 +2,7 @@
 import { BASE_INGREDIENTS } from '../src/data/ingredients';
 import { BASE_RECIPES } from '../src/data/recipes';
 import { DEFAULT_SETTINGS, type HouseholdSettings, type PlanEntry } from '../src/data/types';
-import { perPortion, recipeCost, checkRecipe, recipeAllergens, isVegetarian, forbiddenAllergens } from '../src/services/nutrition';
+import { perPortion, recipeCost, checkRecipe, recipeAllergens, isVegetarian, isVegan, forbiddenAllergens } from '../src/services/nutrition';
 import { generate, varietyStats, type PlanContext } from '../src/services/planner';
 import { buildList, listTotals } from '../src/services/shopping';
 import { weekBudget } from '../src/services/budget';
@@ -64,11 +64,21 @@ let off = 0;
 for (const e of year) { const r = recMap.get(e.recipeId!)!; const ms = r.ingredients.map((i) => ings.get(i.id)!).filter((i) => i.months); if (ms.some((i) => !i.months!.includes(monthOf(e.date)))) off++; }
 console.log('Repas avec un produit hors saison :', off, `(${(off / 7.3).toFixed(1)} %)`);
 
+// Plus aucun plat végétalien ; environ 2 repas végétariens par semaine
+{
+  const veganMain = BASE_RECIPES.filter((r) => r.meals.includes('diner') && isVegan(r, ings));
+  ok(veganMain.length === 0, `aucun plat végétalien (${veganMain.map((r) => r.id).join(', ')})`);
+  const vegs = year.filter((e) => isVegetarian(recMap.get(e.recipeId!)!, ings)).length;
+  const white = year.filter((e) => recMap.get(e.recipeId!)!.protein === 'volaille').length;
+  console.log(`Végétariens : ${(vegs / 52).toFixed(1)} par semaine — volaille : ${(white / 52).toFixed(1)} par semaine`);
+  ok(vegs / 52 <= 3, 'environ 2 repas végétariens par semaine');
+}
+
 // Allergies et régimes
 for (const s of [
   { ...settings, allergies: ['gluten', 'lait'] as any },
   { ...settings, diet: 'vegetarien' as const },
-  { ...settings, diet: 'vegan' as const, allergies: ['arachides'] as any },
+  { ...settings, diet: 'vegetarien' as const, allergies: ['arachides'] as any },
   { ...settings, intolerances: ['lactose'] as any, allergies: ['poisson', 'crustaces', 'mollusques'] as any },
   { ...settings, diet: 'sans-porc' as const, allergies: ['oeufs'] as any },
 ]) {

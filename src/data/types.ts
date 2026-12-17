@@ -184,7 +184,6 @@ export const DIETS: { id: Diet; label: string }[] = [
   { id: 'flexitarien', label: 'Flexitarien (moins de viande)' },
   { id: 'pescetarien', label: 'Pescétarien' },
   { id: 'vegetarien', label: 'Végétarien' },
-  { id: 'vegan', label: 'Végétalien' },
   { id: 'sans-porc', label: 'Sans porc' },
 ];
 
@@ -224,6 +223,10 @@ export interface HouseholdSettings {
   dislikes: string[]; // ids d'ingrédients
   cuisines: Partial<Record<Cuisine, number>>; // 0 = jamais, 1 = normal, 2 = souvent
   equipment: Equipment[];
+  /** Nombre visé de repas végétariens par semaine (sur 14). */
+  vegPerWeek: number;
+  /** Version des règles de planification appliquée au planning du foyer. */
+  planVersion?: number;
   enseigne: string;
   planStart: string; // date ISO du premier jour planifié
   seed: number;
@@ -376,6 +379,7 @@ export const DEFAULT_SETTINGS: HouseholdSettings = {
   dislikes: [],
   cuisines: {},
   equipment: ['plaques', 'four', 'micro-ondes', 'mixeur'],
+  vegPerWeek: 2,
   enseigne: 'E.Leclerc',
   planStart: '',
   seed: 1,

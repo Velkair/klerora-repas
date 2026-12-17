@@ -37,7 +37,7 @@ export function Onboarding() {
 
   const finish = async () => {
     setBusy(true);
-    await updateSettings({ onboarded: true, planStart: monday(today()), seed: Math.floor(Math.random() * 1e6) });
+    await updateSettings({ onboarded: true, planVersion: 2, planStart: monday(today()), seed: Math.floor(Math.random() * 1e6) });
     await A.planYear();
     setBusy(false);
   };

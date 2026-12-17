@@ -195,7 +195,11 @@ function score({ ctx, r, date, slot, st, usage, rand, targetCost, servings, feat
   if (st.prev && st.prev.protein === r.protein) s -= 0.5;
   if (RED.has(r.protein) && st.redCount >= 3) s -= 0.7;
   if (SEA.has(r.protein) && st.seaCount < 2) s += 0.35;
-  if (f.veg) s += settings.diet === 'flexitarien' ? (st.vegCount < 6 ? 0.45 : 0.1) : st.vegCount < 3 ? 0.25 : 0;
+  // Repas végétariens : on vise le nombre choisi dans le profil (2 par semaine par défaut)
+  if (settings.diet !== 'vegetarien' && settings.diet !== 'vegan') {
+    const target = settings.vegPerWeek ?? 2;
+    if (f.veg) s += st.vegCount < target ? 0.3 : -1.2 - 0.4 * (st.vegCount - target);
+  }
 
   // Préférences
   const rt = ctx.ratings.get(r.id);
@@ -249,7 +253,7 @@ export function generate(ctx: PlanContext, opt: GenerateOptions): PlanEntry[] {
   const recipesById = new Map(ctx.recipes.map((r) => [r.id, r]));
   const feat = features(ctx);
   const costOf = (r: Recipe) => feat.get(r.id)?.cost ?? 0;
-  const budgetWeight = opt.weekBudget ? 3 : 1;
+  const budgetWeight = opt.weekBudget ? 3 : 1.7;
 
   // Historique des 30 jours qui précèdent
   const hist: Hist[] = [];

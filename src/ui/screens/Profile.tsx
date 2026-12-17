@@ -270,6 +270,12 @@ export function DietEditor() {
   return (
     <div className="stack">
       <Field label="Régime alimentaire"><select className="input" value={s.diet} onChange={(e) => updateSettings({ diet: e.target.value as Diet })}>{DIETS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></Field>
+      {s.diet !== 'vegetarien' && s.diet !== 'vegan' && (
+        <div className="row">
+          <div className="grow"><div style={{ fontWeight: 500 }}>Repas végétariens par semaine</div><div className="small muted">Environ, sur 14 repas. Les autres contiennent viande ou poisson.</div></div>
+          <Stepper value={s.vegPerWeek ?? 2} min={0} max={14} onChange={(v) => updateSettings({ vegPerWeek: v })} />
+        </div>
+      )}
       <div className="field"><span>Allergies (jamais proposées)</span>
         <div className="pick">{ALLERGENS.map((a) => <button key={a.id} className={`bad ${s.allergies.includes(a.id) ? 'on' : ''}`} onClick={() => updateSettings({ allergies: toggle<Allergen>(s.allergies, a.id) })}>{a.label}</button>)}</div>
       </div>
