@@ -158,13 +158,14 @@ export function Household() {
       ) : (
         <div className="card pad stack">
           <div className="small muted">Partagez le même planning, la même liste de courses et le même budget avec votre conjoint·e, en direct sur vos deux iPhone. Sans compte ni mot de passe : un simple code suffit.</div>
+          <div className="banner"><Icon name="info" size={18} /><span><b>Vous avez déjà un foyer dans Klerora - Projets ?</b> Touchez « Rejoindre » et saisissez le même code (FOYER-…) : vos deux applis partageront le même foyer.</span></div>
           <div className="grid2">
-            <button className="btn" onClick={() => setMode('create')}>Créer le foyer</button>
-            <button className="btn secondary" onClick={() => setMode('join')}>Rejoindre</button>
+            <button className="btn" onClick={() => setMode('join')}>Rejoindre</button>
+            <button className="btn secondary" onClick={() => setMode('create')}>Créer un foyer</button>
           </div>
         </div>
       )}
-      {mode && <HouseholdSheet mode={mode} initialCode={invite ?? undefined} hasData={d.plan.size > 0} onClose={() => setMode(null)} />}
+      {mode && <HouseholdSheet mode={mode} initialCode={invite ?? undefined} hasData={d.plan.size > 0 || d.persons.length > 0} onClose={() => setMode(null)} />}
       {qr && s.household && (
         <Sheet title="Inviter avec un QR code" onClose={() => setQr(false)}>
           <div className="stack" style={{ justifyItems: 'center', textAlign: 'center' }}>
@@ -219,7 +220,7 @@ export function HouseholdSheet({ mode, hasData, onClose, onDone, initialCode }: 
           <>
             <Field label="Code du foyer"><input className="input" value={code} placeholder="FOYER-XXXXXX" autoCapitalize="characters" onChange={(e) => setCode(e.target.value)} /></Field>
             {hasData && <div className="card"><SwitchRow label="Ajouter mes données au foyer" hint="Sinon, ce téléphone reprend uniquement les données du foyer" on={share} onChange={setShare} /></div>}
-            <div className="small muted">Astuce : si vous utilisez déjà Klerora - Projets ensemble, c’est le même code foyer.</div>
+            <div className="small muted">Le code se trouve dans les réglages de l’autre téléphone, ou dans Klerora - Projets si vous l’utilisez déjà : c’est le même foyer.</div>
           </>
         )}
         {err && <div className="alert danger"><Icon name="alert" size={18} /><span>{err}</span></div>}

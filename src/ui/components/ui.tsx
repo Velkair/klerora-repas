@@ -1,8 +1,13 @@
 // Composants partagés : feuilles modales, confirmation, interrupteurs, sélecteurs, toasts…
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './Icon';
 
+/** Fenêtre qui monte du bas ; se ferme en la glissant vers le bas (comme sur iOS) ou avec « Fermer ». */
 export function Sheet({ title, onClose, children, right, z = 50 }: { title: string; onClose: () => void; children: ReactNode; right?: ReactNode; z?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const back = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -10,10 +15,67 @@ export function Sheet({ title, onClose, children, right, z = 50 }: { title: stri
       document.body.style.overflow = prev;
     };
   }, []);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let startY = 0;
+    let startT = 0;
+    let dy = 0;
+    let dragging = false;
+    let armed = false;
+    const set = (y: number, animate: boolean) => {
+      el.style.transition = animate ? 'transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none';
+      el.style.transform = y ? `translateY(${y}px)` : '';
+      if (back.current) {
+        back.current.style.transition = animate ? 'opacity 0.28s ease' : 'none';
+        back.current.style.opacity = String(Math.max(0, 1 - y / 500));
+      }
+    };
+    const onStart = (e: TouchEvent) => {
+      // On ne glisse pour fermer que si la fenêtre est tout en haut (ou depuis la poignée / l'en-tête)
+      const fromHead = (e.target as HTMLElement).closest('.sheet-handle, .sheet-head');
+      armed = el.scrollTop <= 0 || !!fromHead;
+      startY = e.touches[0].clientY;
+      startT = Date.now();
+      dy = 0;
+      dragging = false;
+    };
+    const onMove = (e: TouchEvent) => {
+      if (!armed) return;
+      const d = e.touches[0].clientY - startY;
+      if (!dragging && d > 6 && el.scrollTop <= 0) dragging = true;
+      if (!dragging) {
+        if (d < 0) armed = false;
+        return;
+      }
+      e.preventDefault();
+      dy = Math.max(0, d);
+      set(dy, false);
+    };
+    const onEnd = () => {
+      if (!dragging) return;
+      dragging = false;
+      const speed = dy / Math.max(1, Date.now() - startT);
+      if (dy > 120 || (speed > 0.6 && dy > 40)) {
+        set(el.offsetHeight, true);
+        setTimeout(() => closeRef.current(), 220);
+      } else set(0, true);
+    };
+    el.addEventListener('touchstart', onStart, { passive: true });
+    el.addEventListener('touchmove', onMove, { passive: false });
+    el.addEventListener('touchend', onEnd);
+    el.addEventListener('touchcancel', onEnd);
+    return () => {
+      el.removeEventListener('touchstart', onStart);
+      el.removeEventListener('touchmove', onMove);
+      el.removeEventListener('touchend', onEnd);
+      el.removeEventListener('touchcancel', onEnd);
+    };
+  }, []);
   return (
     <>
-      <div className="backdrop" style={{ zIndex: z }} onClick={onClose} />
-      <div className="sheet" style={{ zIndex: z + 1 }} role="dialog" aria-modal="true" aria-label={title}>
+      <div ref={back} className="backdrop" style={{ zIndex: z }} onClick={onClose} />
+      <div ref={ref} className="sheet" style={{ zIndex: z + 1 }} role="dialog" aria-modal="true" aria-label={title}>
         <div className="sheet-handle" />
         <div className="sheet-head">
           <button className="btn ghost" style={{ padding: 0, height: 40, minWidth: 64, justifyContent: 'flex-start' }} onClick={onClose}>

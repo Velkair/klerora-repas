@@ -138,7 +138,8 @@ export function Onboarding() {
           ) : null}
           <div className="onb-foot">
             {s.household ? <button className="btn block" onClick={next}>Continuer</button> : <button className="btn block" onClick={() => setHh('create')}>Créer notre foyer partagé</button>}
-            {!s.household && <button className="btn secondary block" onClick={next}>Plus tard</button>}
+            {!s.household && <button className="btn secondary block" onClick={() => setHh('join')}>J’ai déjà un code (Klerora - Projets)</button>}
+            {!s.household && <button className="btn ghost block" onClick={next}>Plus tard</button>}
             <button className="btn ghost block" onClick={back}>Retour</button>
           </div>
         </>
@@ -157,7 +158,7 @@ export function Onboarding() {
         </>
       )}
 
-      {hh && <HouseholdSheet mode={hh} initialCode={invite ?? undefined} hasData={getData().plan.size > 0} onClose={() => setHh(null)} onDone={() => { if (hh === 'create') setStep(7); }} />}
+      {hh && <HouseholdSheet mode={hh} initialCode={invite ?? undefined} hasData={getData().plan.size > 0 || getData().persons.length > 0} onClose={() => setHh(null)} onDone={() => setStep(7)} />}
     </div>
   );
   return step === 0 ? <div className="welcome-wrap">{content}</div> : content;
